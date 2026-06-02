@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}Colección movies{% endblock %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">{{ title }}</div>
+            <a href="{% url 'movie_list' %}" class="btn btn-outline btn-sm">
+                <i class="bi bi-arrow-left"></i> Volver
+            </a>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="grid-2">
+                    <div class="form-group" style="grid-column: 1/-1;">
+                        <label class="form-label">{{ form.title.label }}</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.year.label }}</label>
+                        {{ form.year }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.rated.label }}</label>
+                        {{ form.rated }}
+                    </div>
+                    <div class="form-group" style="grid-column: 1/-1;">
+                        <label class="form-label">{{ form.plot.label }}</label>
+                        {{ form.plot }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.genres.label }}</label>
+                        {{ form.genres }}
+                        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Ej: Drama, Action, Comedy</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.runtime.label }}</label>
+                        {{ form.runtime }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.directors.label }}</label>
+                        {{ form.directors }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.poster.label }}</label>
+                        {{ form.poster }}
+                    </div>
+                </div>
+
+                {% if form.errors %}
+                <div class="alert alert-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Por favor corrige los errores del formulario.
+                </div>
+                {% endif %}
+
+                <div style="display:flex; gap: 10px; margin-top: 8px;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> {{ action }}
+                    </button>
+                    <a href="{% url 'movie_list' %}" class="btn btn-outline">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

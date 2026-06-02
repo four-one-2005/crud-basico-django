@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Comments{% endblock %}
+{% block page_title %}💬 Comments{% endblock %}
+{% block page_sub %}Colección comments — {{ total }} documentos{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <form class="search-form" method="get">
+            <input type="text" name="q" value="{{ query }}" class="search-input" placeholder="Buscar por nombre...">
+            <button type="submit" class="btn btn-outline"><i class="bi bi-search"></i></button>
+            {% if query %}<a href="{% url 'comment_list' %}" class="btn btn-outline"><i class="bi bi-x"></i></a>{% endif %}
+        </form>
+        <a href="{% url 'comment_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nuevo Comentario
+        </a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Email</th>
+                    <th>Comentario</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for comment in comments %}
+                <tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap: 10px;">
+                            <div style="width:30px; height:30px; border-radius:50%; background:var(--accent-glow); display:flex; align-items:center; justify-content:center; color:var(--accent); font-weight:700; font-size:12px; flex-shrink:0;">
+                                {{ comment.name|first|upper }}
+                            </div>
+                            <span class="td-primary">{{ comment.name }}</span>
+                        </div>
+                    </td>
+                    <td style="color: var(--text-muted); font-size:12px;">{{ comment.email }}</td>
+                    <td style="max-width: 300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ comment.text }}</td>
+                    <td style="font-size:12px; color:var(--text-muted);">{{ comment.date|default:'—' }}</td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <a href="{% url 'comment_edit' comment.id %}" class="btn btn-outline btn-sm"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'comment_delete' comment.id %}" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">
+                    <div class="empty-state">
+                        <i class="bi bi-chat-dots"></i>
+                        <p>No se encontraron comentarios</p>
+                    </div>
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    <div style="padding: 16px 20px; display:flex; justify-content:space-between; align-items:center; border-top: 1px solid var(--border);">
+        <div style="font-size: 12px; color: var(--text-muted);">Página {{ page }} de {{ total_pages }} · {{ total }} resultados</div>
+        <div class="pagination">
+            {% if page > 1 %}<a href="?page={{ page|add:'-1' }}&q={{ query }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>{% endif %}
+            <span class="page-btn active">{{ page }}</span>
+            {% if page < total_pages %}<a href="?page={{ page|add:'1' }}&q={{ query }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>{% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

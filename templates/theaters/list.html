@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Theaters{% endblock %}
+{% block page_title %}🏟️ Theaters{% endblock %}
+{% block page_sub %}Colección theaters — {{ total }} documentos{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <form class="search-form" method="get">
+            <input type="text" name="q" value="{{ query }}" class="search-input" placeholder="Buscar por ciudad...">
+            <button type="submit" class="btn btn-outline"><i class="bi bi-search"></i></button>
+            {% if query %}<a href="{% url 'theater_list' %}" class="btn btn-outline"><i class="bi bi-x"></i></a>{% endif %}
+        </form>
+        <a href="{% url 'theater_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nuevo Teatro
+        </a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Dirección</th>
+                    <th>Ciudad</th>
+                    <th>Estado</th>
+                    <th>Zip</th>
+                    <th>Coordenadas</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for theater in theaters %}
+                <tr>
+                    <td><span class="tag">{{ theater.theaterId|default:'—' }}</span></td>
+                    <td class="td-primary">{{ theater.location.address.street1|default:'—' }}</td>
+                    <td>{{ theater.location.address.city|default:'—' }}</td>
+                    <td>{{ theater.location.address.state|default:'—' }}</td>
+                    <td style="color:var(--text-muted); font-size:12px;">{{ theater.location.address.zipcode|default:'—' }}</td>
+                    <td style="font-size:11px; color:var(--text-muted);">
+                        {% if theater.location.geo.coordinates %}
+                        {{ theater.location.geo.coordinates.0|floatformat:3 }}, {{ theater.location.geo.coordinates.1|floatformat:3 }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <a href="{% url 'theater_edit' theater.id %}" class="btn btn-outline btn-sm"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'theater_delete' theater.id %}" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">
+                    <div class="empty-state">
+                        <i class="bi bi-building"></i>
+                        <p>No se encontraron teatros</p>
+                    </div>
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    <div style="padding: 16px 20px; display:flex; justify-content:space-between; align-items:center; border-top: 1px solid var(--border);">
+        <div style="font-size: 12px; color: var(--text-muted);">Página {{ page }} de {{ total_pages }} · {{ total }} resultados</div>
+        <div class="pagination">
+            {% if page > 1 %}<a href="?page={{ page|add:'-1' }}&q={{ query }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>{% endif %}
+            <span class="page-btn active">{{ page }}</span>
+            {% if page < total_pages %}<a href="?page={{ page|add:'1' }}&q={{ query }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>{% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
