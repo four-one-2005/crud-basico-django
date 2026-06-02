@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Movies{% endblock %}
+{% block page_title %}🎬 Movies{% endblock %}
+{% block page_sub %}Colección movies — {{ total }} documentos{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <form class="search-form" method="get">
+            <input type="text" name="q" value="{{ query }}" class="search-input" placeholder="Buscar película...">
+            <button type="submit" class="btn btn-outline">
+                <i class="bi bi-search"></i>
+            </button>
+            {% if query %}<a href="{% url 'movie_list' %}" class="btn btn-outline"><i class="bi bi-x"></i></a>{% endif %}
+        </form>
+        <a href="{% url 'movie_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva Película
+        </a>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Póster</th>
+                    <th>Título</th>
+                    <th>Año</th>
+                    <th>Rating</th>
+                    <th>Duración</th>
+                    <th>Géneros</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for movie in movies %}
+                <tr>
+                    <td>
+                        {% if movie.poster %}
+                        <img src="{{ movie.poster }}" alt="{{ movie.title }}" class="poster-thumb"
+                             onerror="handlePosterError(this, '{{ movie.title|escapejs }}', '{{ movie.year|escapejs }}')">
+                        <div class="poster-placeholder custom-poster-init" style="display:none; width:36px; height:50px; border-radius:4px;" data-title="{{ movie.title }}" data-year="{{ movie.year }}"></div>
+                        {% else %}
+                        <div class="poster-placeholder custom-poster-init" style="width:36px; height:50px; border-radius:4px;" data-title="{{ movie.title }}" data-year="{{ movie.year }}"></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'movie_detail' movie.id %}" class="td-primary" style="color: var(--text-primary); text-decoration:none;">
+                            {{ movie.title }}
+                        </a>
+                    </td>
+                    <td>{{ movie.year|default:'—' }}</td>
+                    <td>
+                        {% if movie.rated %}
+                        <span class="tag">{{ movie.rated }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{% if movie.runtime %}{{ movie.runtime }} min{% else %}—{% endif %}</td>
+                    <td>
+                        {% if movie.genres %}
+                            {% for g in movie.genres|slice:":2" %}
+                            <span class="tag-green tag">{{ g }}</span>
+                            {% endfor %}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <a href="{% url 'movie_edit' movie.id %}" class="btn btn-outline btn-sm">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'movie_delete' movie.id %}" class="btn btn-danger btn-sm">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">
+                    <div class="empty-state">
+                        <i class="bi bi-film"></i>
+                        <p>No se encontraron películas{% if query %} para "{{ query }}"{% endif %}</p>
+                    </div>
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if total_pages > 1 %}
+    <div style="padding: 16px 20px; display:flex; justify-content:space-between; align-items:center; border-top: 1px solid var(--border);">
+        <div style="font-size: 12px; color: var(--text-muted);">
+            Página {{ page }} de {{ total_pages }} · {{ total }} resultados
+        </div>
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page|add:'-1' }}&q={{ query }}" class="page-btn"><i class="bi bi-chevron-left"></i></a>
+            {% endif %}
+            {% for p in total_pages|rjust:total_pages %}{% endfor %}
+            <span class="page-btn active">{{ page }}</span>
+            {% if page < total_pages %}
+            <a href="?page={{ page|add:'1' }}&q={{ query }}" class="page-btn"><i class="bi bi-chevron-right"></i></a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CRUD MongoDB — Base de Datos Distribuidas, sample_mflix">
+    <title>{% block title %}MFlix CRUD{% endblock %} | MongoDB Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --bg-hover: #243349;
+            --accent: #00ed64;
+            --accent-dark: #00c050;
+            --accent-glow: rgba(0, 237, 100, 0.15);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #334155;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0; left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px; height: 40px;
+            background: var(--accent);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            color: #0f172a;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .brand-text { line-height: 1.2; }
+        .brand-name { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+        .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+        .sidebar-section { padding: 16px 12px 8px; }
+        .sidebar-label {
+            font-size: 10px; font-weight: 600;
+            color: var(--text-muted); letter-spacing: 1.2px;
+            text-transform: uppercase; padding: 0 8px 8px;
+        }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 8px;
+            color: var(--text-secondary); text-decoration: none;
+            font-size: 14px; font-weight: 500;
+            transition: all 0.2s ease; margin-bottom: 2px;
+        }
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .nav-item.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+            border: 1px solid rgba(0,237,100,0.2);
+        }
+        .nav-item i { font-size: 16px; width: 20px; text-align: center; }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--bg-primary);
+            color: var(--text-muted);
+            font-size: 10px; font-weight: 600;
+            padding: 2px 7px; border-radius: 20px;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1; min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        /* TOP BAR */
+        .topbar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar-title { font-size: 18px; font-weight: 600; }
+        .topbar-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        .db-badge {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--accent-glow);
+            border: 1px solid rgba(0,237,100,0.25);
+            color: var(--accent); padding: 6px 14px;
+            border-radius: 20px; font-size: 12px; font-weight: 600;
+        }
+        .db-dot {
+            width: 7px; height: 7px;
+            background: var(--accent); border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* PAGE CONTENT */
+        .page-content { padding: 28px; flex: 1; }
+
+        /* CARDS */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px; overflow: hidden;
+        }
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .card-title { font-size: 15px; font-weight: 600; }
+        .card-body { padding: 20px; }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 8px;
+            font-size: 13px; font-weight: 500;
+            border: none; cursor: pointer;
+            text-decoration: none; transition: all 0.2s ease;
+        }
+        .btn-primary {
+            background: var(--accent); color: #0f172a;
+        }
+        .btn-primary:hover { background: var(--accent-dark); color: #0f172a; text-decoration: none; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+        .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+        .btn-danger:hover { background: var(--danger); color: white; text-decoration: none; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+        /* TABLE */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; padding: 10px 14px;
+            font-size: 11px; font-weight: 600;
+            color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 0.8px; border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.2);
+        }
+        td {
+            padding: 12px 14px; font-size: 13px;
+            border-bottom: 1px solid rgba(51,65,85,0.5);
+            color: var(--text-secondary);
+            vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--bg-hover); }
+        .td-primary { color: var(--text-primary); font-weight: 500; }
+
+        /* SEARCH BAR */
+        .search-form { display: flex; gap: 8px; }
+        .search-input {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 14px; border-radius: 8px;
+            font-size: 13px; font-family: 'Inter', sans-serif;
+            outline: none; transition: border-color 0.2s;
+            width: 280px;
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-input::placeholder { color: var(--text-muted); }
+
+        /* FORM STYLES */
+        .form-group { margin-bottom: 18px; }
+        .form-label {
+            display: block; font-size: 13px; font-weight: 500;
+            color: var(--text-secondary); margin-bottom: 6px;
+        }
+        .form-control, .form-select {
+            width: 100%;
+            background: var(--bg-primary) !important;
+            border: 1px solid var(--border) !important;
+            color: var(--text-primary) !important;
+            padding: 9px 13px; border-radius: 8px;
+            font-size: 13px; font-family: 'Inter', sans-serif;
+            outline: none; transition: border-color 0.2s;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 3px var(--accent-glow) !important;
+        }
+        .form-control::placeholder { color: var(--text-muted); }
+        textarea.form-control { resize: vertical; }
+        .form-select option { background: var(--bg-secondary); color: var(--text-primary); }
+
+        /* ALERTS / MESSAGES */
+        .alert {
+            padding: 12px 16px; border-radius: 8px;
+            margin-bottom: 16px; font-size: 13px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .alert-success { background: rgba(0,237,100,0.1); border: 1px solid rgba(0,237,100,0.25); color: var(--accent); }
+        .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--danger); }
+        .alert-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: var(--warning); }
+
+        /* PAGINATION */
+        .pagination { display: flex; gap: 4px; align-items: center; }
+        .page-btn {
+            padding: 6px 12px; border-radius: 6px;
+            font-size: 13px; text-decoration: none;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .page-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+        .page-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+        .page-btn.disabled { opacity: 0.4; pointer-events: none; }
+
+        /* TAGS/BADGES */
+        .tag {
+            display: inline-block; padding: 2px 8px;
+            border-radius: 20px; font-size: 11px; font-weight: 500;
+            background: rgba(59,130,246,0.15);
+            color: #60a5fa; border: 1px solid rgba(59,130,246,0.25);
+            margin: 1px;
+        }
+        .tag-green {
+            background: var(--accent-glow); color: var(--accent);
+            border: 1px solid rgba(0,237,100,0.25);
+        }
+
+        /* GRID */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+        /* EMPTY STATE */
+        .empty-state {
+            text-align: center; padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i { font-size: 48px; margin-bottom: 12px; display: block; }
+        .empty-state p { font-size: 14px; }
+
+        /* POSTER */
+        .poster-thumb {
+            width: 36px; height: 50px;
+            object-fit: cover; border-radius: 4px;
+            background: var(--bg-primary);
+        }
+        .poster-placeholder {
+            width: 36px; height: 50px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted); font-size: 16px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">M</div>
+            <div class="brand-text">
+                <div class="brand-name">MFlix CRUD</div>
+                <div class="brand-sub">sample_mflix · Atlas</div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-label">General</div>
+            <a href="{% url 'home' %}" class="nav-item {% if request.path == '/' %}active{% endif %}">
+                <i class="bi bi-grid-fill"></i> Dashboard
+            </a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-label">Colecciones</div>
+            <a href="{% url 'movie_list' %}" class="nav-item {% if '/movies/' in request.path %}active{% endif %}">
+                <i class="bi bi-film"></i> Movies
+                <span class="nav-badge">21K</span>
+            </a>
+            <a href="{% url 'comment_list' %}" class="nav-item {% if '/comments/' in request.path %}active{% endif %}">
+                <i class="bi bi-chat-dots-fill"></i> Comments
+                <span class="nav-badge">41K</span>
+            </a>
+            <a href="{% url 'user_list' %}" class="nav-item {% if '/users/' in request.path %}active{% endif %}">
+                <i class="bi bi-people-fill"></i> Users
+                <span class="nav-badge">185</span>
+            </a>
+            <a href="{% url 'theater_list' %}" class="nav-item {% if '/theaters/' in request.path %}active{% endif %}">
+                <i class="bi bi-building-fill"></i> Theaters
+                <span class="nav-badge">1.6K</span>
+            </a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-label">Info</div>
+            <div class="nav-item" style="cursor:default; opacity:0.6;">
+                <i class="bi bi-server"></i> cluster0.wbx6ufk
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-content">
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div>
+                <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+                <div class="topbar-sub">{% block page_sub %}Base de Datos Distribuidas — sample_mflix{% endblock %}</div>
+            </div>
+            <div class="db-badge">
+                <div class="db-dot"></div>
+                MongoDB Atlas
+            </div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div style="padding: 0 28px; margin-top: 16px;">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'success' }}">
+                    <i class="bi bi-{% if message.tags == 'error' %}exclamation-triangle{% else %}check-circle{% endif %}-fill"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- CONTENT -->
+        <div class="page-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script>
+        // Auto-hide alerts
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(a => {
+                a.style.transition = 'opacity 0.5s';
+                a.style.opacity = '0';
+                setTimeout(() => a.remove(), 500);
+            });
+        }, 4000);
+
+        // Cinema Fallbacks from Unsplash CDN
+        const CINEMA_FALLBACKS = [
+            'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&fit=crop',
+            'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400&fit=crop',
+            'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=400&fit=crop',
+            'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&fit=crop',
+            'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400&fit=crop',
+            'https://images.unsplash.com/photo-1513106580091-1d82408b8cd6?w=400&fit=crop'
+        ];
+
+        function getFallbackImage(title) {
+            let hash = 0;
+            const cleanTitle = title || 'Movie';
+            for (let i = 0; i < cleanTitle.length; i++) {
+                hash = cleanTitle.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const index = Math.abs(hash) % CINEMA_FALLBACKS.length;
+            return CINEMA_FALLBACKS[index];
+        }
+
+        function handlePosterError(img, title, year) {
+            if (img.getAttribute('data-fallback-tried') === 'true') {
+                // If even Unsplash failed, use the beautiful CSS gradient placeholder
+                img.style.display = 'none';
+                const placeholder = img.nextElementSibling;
+                if (placeholder) {
+                    renderCustomPoster(placeholder, title, year);
+                }
+                return;
+            }
+            img.setAttribute('data-fallback-tried', 'true');
+            img.src = getFallbackImage(title);
+        }
+
+        function renderCustomPoster(el, title, year) {
+            let hash = 0;
+            const cleanTitle = title || 'Movie';
+            for (let i = 0; i < cleanTitle.length; i++) {
+                hash = cleanTitle.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            
+            const gradients = [
+                'linear-gradient(135deg, #1e1b4b 0%, #311042 100%)', // Indigo Purple
+                'linear-gradient(135deg, #064e3b 0%, #0f172a 100%)', // Emerald Slate
+                'linear-gradient(135deg, #4c0519 0%, #180828 100%)', // Crimson Void
+                'linear-gradient(135deg, #1e3a8a 0%, #020617 100%)', // Sapphire Deep
+                'linear-gradient(135deg, #3f2b96 0%, #a8c0ff 100%)', // Violet Blue
+                'linear-gradient(135deg, #111827 0%, #030712 100%)'  // Dark Charcoal
+            ];
+            
+            const index = Math.abs(hash) % gradients.length;
+            el.style.background = gradients[index];
+            el.style.display = 'flex';
+            el.style.flexDirection = 'column';
+            el.style.alignItems = 'center';
+            el.style.justifyContent = 'center';
+            el.style.textAlign = 'center';
+            el.style.padding = '12px';
+            el.style.gap = '8px';
+            el.style.color = '#ffffff';
+            
+            const isThumb = el.classList.contains('poster-placeholder');
+            if (isThumb) {
+                el.innerHTML = `<i class="bi bi-film" style="font-size: 16px; color: var(--accent);"></i>`;
+            } else {
+                el.innerHTML = `
+                    <div style="font-size: 32px; color: var(--accent); filter: drop-shadow(0 2px 4px rgba(0,237,100,0.3)); margin-bottom: 4px;">
+                        <i class="bi bi-film"></i>
+                    </div>
+                    <div style="font-size: 13px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.5px; padding: 0 4px;">
+                        ${cleanTitle}
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-secondary); font-weight: 500;">
+                        ${year || ''}
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize element placeholders for movies with NO URL
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.custom-poster-init').forEach(el => {
+                if (el.style.display === 'none') {
+                    return;
+                }
+                const title = el.getAttribute('data-title');
+                const year = el.getAttribute('data-year');
+                renderCustomPoster(el, title, year);
+            });
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
